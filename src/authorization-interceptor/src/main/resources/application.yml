@@ -1,0 +1,14 @@
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: fraud-interceptor-group
+      auto-offset-reset: latest
+
+server:
+  port: 8080
+
+fraud:
+  evaluation:
+    timeout-ms: ${FRAUD_EVAL_TIMEOUT_MS:500}
+    fallback: ${FRAUD_EVAL_FALLBACK:APPROVE}

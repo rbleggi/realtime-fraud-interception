@@ -1,0 +1,212 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "transaction-event-v1",
+  "title": "TransactionEvent",
+  "description": "Event published by the Authorization Interceptor to the Event Router for fraud evaluation. Fields marked required must be present for the fraud evaluator to score the transaction. Optional fields improve evaluator accuracy when available.",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventTimestamp",
+    "correlationId",
+    "transaction",
+    "account",
+    "channel"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier for this event. Used for deduplication and tracing across services."
+    },
+    "eventTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of when the Authorization Interceptor published this event."
+    },
+    "correlationId": {
+      "type": "string",
+      "description": "Identifier assigned by the Authorization Interceptor to correlate the TransactionEvent with the ScoreEvent returned by Fraud Evaluation."
+    },
+    "transaction": {
+      "type": "object",
+      "required": ["amount", "currency", "merchantId", "merchantCategoryCode", "transactionType"],
+      "properties": {
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount in the currency specified."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "ISO 4217 three-letter currency code (e.g., USD)."
+        },
+        "merchantId": {
+          "type": "string",
+          "description": "Merchant identifier as assigned by the acquiring bank."
+        },
+        "merchantName": {
+          "type": "string",
+          "description": "Merchant name as provided in the authorization request."
+        },
+        "merchantCategoryCode": {
+          "type": "string",
+          "pattern": "^[0-9]{4}$",
+          "description": "ISO 18245 Merchant Category Code (MCC). Indicates the type of merchant."
+        },
+        "merchantCountry": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "description": "ISO 3166-1 alpha-2 country code of the merchant."
+        },
+        "transactionType": {
+          "type": "string",
+          "enum": ["purchase", "cash_advance", "balance_transfer", "refund", "reversal"],
+          "description": "Type of card transaction."
+        },
+        "posEntryMode": {
+          "type": "string",
+          "enum": ["chip", "swipe", "contactless", "manual", "ecommerce", "recurring"],
+          "description": "How the card data was captured at the point of sale."
+        },
+        "isCardPresent": {
+          "type": "boolean",
+          "description": "True if the physical card was presented at the point of sale. False for card-not-present transactions (e-commerce, phone)."
+        }
+      }
+    },
+    "account": {
+      "type": "object",
+      "required": ["accountToken", "cardToken"],
+      "description": "Account identifiers. Use tokenized values - do not include raw PAN (primary account number).",
+      "properties": {
+        "accountToken": {
+          "type": "string",
+          "description": "Tokenized account identifier. Must not be the raw account number."
+        },
+        "cardToken": {
+          "type": "string",
+          "description": "Tokenized card identifier. Must not be the raw PAN."
+        },
+        "accountAgedays": {
+          "type": "integer",
+          "description": "Number of days since the account was opened. Used by some fraud evaluators as a risk signal."
+        },
+        "velocitySignals": {
+          "type": "object",
+          "description": "Transaction counts and amounts for the account in recent time windows. Improves fraud evaluator accuracy for velocity-based attacks.",
+          "properties": {
+            "transactionsLast1h": {
+              "type": "integer"
+            },
+            "transactionsLast24h": {
+              "type": "integer"
+            },
+            "transactionsLast7d": {
+              "type": "integer"
+            },
+            "amountLast1hUsd": {
+              "type": "number"
+            },
+            "amountLast24hUsd": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "channel": {
+      "type": "object",
+      "required": ["channelType"],
+      "properties": {
+        "channelType": {
+          "type": "string",
+          "enum": ["card_present", "card_not_present", "atm", "recurring"],
+          "description": "Broad channel classification."
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "IP address of the device initiating the transaction, for card-not-present channels. Should be hashed or tokenized before publishing if required by your data classification policy."
+        },
+        "deviceFingerprint": {
+          "type": "string",
+          "description": "Device fingerprint token for card-not-present transactions. Do not include raw device identifiers."
+        },
+        "geolocation": {
+          "type": "object",
+          "description": "Approximate geolocation of the transaction initiating device.",
+          "properties": {
+            "countryCode": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "regionCode": {
+              "type": "string",
+              "description": "State or region code."
+            }
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Routing and versioning metadata for the event infrastructure.",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "description": "Version of this event schema. Increment when breaking changes are made to required fields."
+        },
+        "sourceSystem": {
+          "type": "string",
+          "description": "Identifier of the Authorization Interceptor instance that published this event."
+        },
+        "processingEnvironment": {
+          "type": "string",
+          "enum": ["production", "staging", "development"],
+          "description": "Environment that produced this event. Fraud evaluators should reject or route separately any events not from production."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "eventId": "a3f7e2c1-9b4d-4f8a-b2e6-d1c3f5a7e9b0",
+      "eventTimestamp": "2024-03-15T14:32:07.123Z",
+      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "transaction": {
+        "amount": 127.50,
+        "currency": "USD",
+        "merchantId": "MERCH-00291847",
+        "merchantName": "EXAMPLE ELECTRONICS",
+        "merchantCategoryCode": "5732",
+        "merchantCountry": "US",
+        "transactionType": "purchase",
+        "posEntryMode": "chip",
+        "isCardPresent": true
+      },
+      "account": {
+        "accountToken": "tok_acct_8f2d9a3c1e7b4f6a",
+        "cardToken": "tok_card_3a9f2c8e1d7b5f4a",
+        "accountAgedays": 847,
+        "velocitySignals": {
+          "transactionsLast1h": 1,
+          "transactionsLast24h": 3,
+          "transactionsLast7d": 12,
+          "amountLast1hUsd": 127.50,
+          "amountLast24hUsd": 289.75
+        }
+      },
+      "channel": {
+        "channelType": "card_present",
+        "geolocation": {
+          "countryCode": "US",
+          "regionCode": "TX"
+        }
+      },
+      "metadata": {
+        "schemaVersion": "1.0",
+        "sourceSystem": "auth-interceptor-prod-01",
+        "processingEnvironment": "production"
+      }
+    }
+  ]
+}

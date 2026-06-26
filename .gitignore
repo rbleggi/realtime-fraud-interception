@@ -1,0 +1,5 @@
+target/
+.idea/
+*.class
+*.jar
+GUIA-SESSAO-GITHUB-REPO.md

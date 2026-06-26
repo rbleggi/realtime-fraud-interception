@@ -1,0 +1,30 @@
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: fraud-adapter-group
+      auto-offset-reset: latest
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: 8081
+
+fraud:
+  rules-engine:
+    url: ${FRAUD_RULES_ENGINE_URL:http://localhost:9090}
+    decline-threshold: ${FRAUD_DECLINE_THRESHOLD:75}
+  ml-scoring:
+    enabled: ${FRAUD_ML_ENABLED:false}
+    url: ${FRAUD_ML_URL:http://localhost:9091}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      fraudRulesEngine:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
