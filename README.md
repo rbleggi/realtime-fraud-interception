@@ -391,4 +391,4 @@ Roger Bleggi - software engineer specializing in event-driven microservices for 
 
 ## License
 
-Published for public use. Adapt it for your institution. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute improvements.
+Licensed under the [Apache License 2.0](LICENSE): free to use, adapt, and deploy at your institution, including commercially. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute improvements.
